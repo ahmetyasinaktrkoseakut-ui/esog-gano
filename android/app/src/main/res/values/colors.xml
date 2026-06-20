@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="primary">#2563EB</color> <!-- Blue-600 -->
+    <color name="primary_dark">#1D4ED8</color> <!-- Blue-700 -->
+    <color name="accent">#3B82F6</color> <!-- Blue-500 -->
+    <color name="background">#F8FAFC</color> <!-- Slate-50 -->
+</resources>

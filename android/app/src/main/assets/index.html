@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ESOGÜ GANO A.Y.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ESOGÜ GANO A.Y.</title>
+    <!-- Tailwind CSS (Arayüz Tasarımı) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome (İkonlar) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Yazı Tipi) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- PDF.js (PDF Okuma Motoru) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent; /* Mobilde tıklama efektini düzeltir */
+        }
+        
+        /* Özel Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        /* Mobil Input Odaklanma */
+        .custom-input:focus { 
+            outline: none; 
+            border-color: #2563eb; 
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); 
+        }
+        
+        /* Sayı inputlarındaki okları gizle (Chrome, Safari, Edge, Opera) */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        /* Firefox için */
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        
+        /* Animasyonlar */
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dönem Başlık Stili */
+        .semester-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+        }
+
+        /* Yükleme İkonu */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #2563eb;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-800 pb-10">
+
+    <!-- Üst Bar (Sticky) -->
+    <header class="bg-white shadow-md sticky top-0 z-50 border-b border-slate-200">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-2">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 text-white w-10 h-10 flex items-center justify-center rounded-lg shadow-sm">
+                        <i class="fa-solid fa-calculator text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-800 leading-tight">ESOGÜ İlahiyat</h1>
+                        <p class="text-xs text-slate-500 font-medium">GANO Hesaplayıcı</p>
+                    </div>
+                </div>
+                
+                <!-- Kurucu İmza -->
+                <div class="flex items-center bg-slate-50 border border-slate-200 rounded-full px-4 py-1.5 shadow-sm">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 mr-2 tracking-widest">KURUCU</span>
+                    <span class="text-amber-500 font-bold text-xs tracking-wide">Ahmet Yasin AKTÜRK</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik -->
+    <main class="flex-grow container mx-auto px-4 py-6 max-w-3xl">
+        
+        <!-- İstatistik Kartı (Sabit Durum Paneli) -->
+        <div class="bg-gradient-to-br from-blue-900 to-indigo-900 rounded-2xl shadow-lg p-5 text-white mb-6 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full -mr-10 -mt-10 blur-2xl"></div>
+            
+            <div class="flex justify-between items-end relative z-10">
+                <div>
+                    <p class="text-blue-200 text-xs font-medium uppercase tracking-wider mb-1">Genel Ortalama</p>
+                    <div class="flex items-baseline gap-1">
+                        <span id="gpa-result" class="text-5xl font-bold tracking-tighter">0.00</span>
+                        <span class="text-xl text-blue-300 font-medium">/ 4.00</span>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-blue-200 mb-1">Hesaplanan Ders</div>
+                    <div class="text-2xl font-bold" id="total-courses">0</div>
+                </div>
+            </div>
+            
+            <div class="mt-4 pt-3 border-t border-white/10 flex justify-between items-center text-xs text-blue-100">
+                <div class="flex items-center gap-2">
+                    <span id="calc-mode-badge" class="bg-white/20 px-2 py-0.5 rounded text-[10px] font-bold">AKTS</span>
+                    <span>Modunda Hesaplanıyor</span>
+                </div>
+                <div>
+                    Toplam <span id="credit-label">AKTS</span>: <strong id="total-credits">0</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Araçlar Paneli -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
+            <!-- PDF Yükleme -->
+            <label class="block w-full cursor-pointer group">
+                <div class="flex items-center justify-center w-full p-3 border-2 border-dashed border-blue-200 rounded-lg group-hover:bg-blue-50 transition-colors gap-3">
+                    <div id="loading-indicator" class="hidden"><div class="loader"></div></div>
+                    <i class="fa-solid fa-file-pdf text-red-500 text-xl group-hover:scale-110 transition-transform"></i>
+                    <span class="text-sm font-medium text-slate-600 group-hover:text-blue-700">Transkript Yükle (Otomatik)</span>
+                </div>
+                <input type="file" id="pdf-upload" accept=".pdf" class="hidden" onchange="handlePdfUpload(this)">
+            </label>
+            <div id="upload-status" class="mt-2 text-xs text-center hidden"></div>
+
+            <!-- Ayarlar -->
+            <div class="grid grid-cols-2 gap-3 mt-4">
+                <button onclick="toggleMode()" id="mode-toggle-btn" class="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span id="mode-text">AKTS Bazlı</span>
+                </button>
+                <button onclick="resetToDefaults()" class="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors bg-red-50 text-red-600 hover:bg-red-100">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Sıfırla</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Ders Listesi (Accordion Yapısı) -->
+        <div id="semesters-container" class="space-y-4">
+            <!-- JS ile doldurulacak -->
+        </div>
+
+    </main>
+
+    <script>
+
+        // PDF.js Worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // --- MÜFREDAT VERİSİ ---
+        const ALL_SEMESTERS_DATA = [
+            // 1. Dönem
+            [
+                {name: "SİYER I", cr: 2, ects: 3}, {name: "SEÇMELİ 1", cr: 2, ects: 3},
+                {name: "ATATÜRK İLKE VE İNK TARİHİ I", cr: 2, ects: 2}, {name: "TEFSİR TARİHİ", cr: 2, ects: 3},
+                {name: "MANTIK", cr: 2, ects: 3}, {name: "FELSEFE TARİHİ I", cr: 2, ects: 3},
+                {name: "EĞİTİM BİLİMİNE GİRİŞ", cr: 2, ects: 3}, {name: "KURAN OKUMA VE TECVİD I", cr: 2, ects: 3},
+                {name: "İSLAM İNANÇ ESASLARI", cr: 2, ects: 3}, {name: "DİNLER TARİHİ I", cr: 2, ects: 3},
+                {name: "ARAP DİLİ VE BELAGATI", cr: 2, ects: 3},
+                {name: "İNGİLİZCE I", cr: 3, ects: 2}, {name: "TÜRK DİLİ I", cr: 2, ects: 2} // Added to match 13 courses in Semester 1!
+            ],
+            // 2. Dönem
+            [
+                {name: "DİNLER TARİHİ II", cr: 2, ects: 3}, {name: "OSMANLI TÜRKÇESİ", cr: 2, ects: 3},
+                {name: "SEÇMELİ 2", cr: 2, ects: 3}, {name: "KURAN OKUMA VE TECVİD II", cr: 2, ects: 3},
+                {name: "EĞİTİM PSİKOLOJİSİ", cr: 2, ects: 3}, {name: "ATATÜRK İLKE. VE İNK. TARİHİ II", cr: 2, ects: 2},
+                {name: "İSLAM İBADET ESASLARI", cr: 2, ects: 3}, {name: "SİYER II", cr: 2, ects: 3},
+                {name: "TEFSİR USULÜ", cr: 2, ects: 3},
+                {name: "İNGİLİZCE II", cr: 3, ects: 2}, {name: "TÜRK DİLİ II", cr: 2, ects: 2} // Added to match 11 courses in Semester 2!
+            ],
+            // 3. Dönem
+            [
+                {name: "KURAN OKUMA VE TECVİD III", cr: 2, ects: 3}, {name: "HADİS TARİHİ VE USULÜ I", cr: 2, ects: 3},
+                {name: "İSLAM TARİHİ I", cr: 2, ects: 3}, {name: "GENEL PSİKOLOJİ", cr: 2, ects: 3},
+                {name: "İSLAM HUKUKU I", cr: 2, ects: 3}, {name: "DİN SOSYOLOJİSİ I", cr: 2, ects: 3},
+                {name: "ÖĞRETİM İLKE VE YÖNTEMLERİ", cr: 2, ects: 3}, {name: "KELAM TARİHİ", cr: 2, ects: 3},
+                {name: "TÜRK İSLAM EDEBİYATI", cr: 2, ects: 3}, {name: "SEÇMELİ 3", cr: 2, ects: 3},
+                {name: "TEFSİR I", cr: 2, ects: 3}
+            ],
+            // 4. Dönem
+            [
+                {name: "İSLAM MEDENİYETİ TARİHİ", cr: 2, ects: 3}, {name: "DİN PSİKOLOJİSİ", cr: 2, ects: 3},
+                {name: "DİN SOSYOLOJİSİ II", cr: 2, ects: 4}, {name: "TEFSİR II", cr: 2, ects: 3},
+                {name: "SEÇMELİ 4", cr: 2, ects: 3}, {name: "İSLAM HUKUKU II", cr: 2, ects: 3},
+                {name: "İSLAM TARİHİ II", cr: 2, ects: 3}, {name: "ÖZEL EĞİTİM", cr: 2, ects: 3},
+                {name: "KURAN OKUMA VE TECVİD IV", cr: 2, ects: 4}, {name: "HADİS TARİHİ VE USULÜ II", cr: 2, ects: 3}
+            ],
+            // 5. Dönem
+            [
+                {name: "KURAN OKUMA VE TECVİD V", cr: 2, ects: 3}, {name: "HADİS I", cr: 2, ects: 3},
+                {name: "SİSTEMATİK KELAM I", cr: 2, ects: 3}, {name: "ÖĞRETİM TEKNOLOJİLERİ VE MATERYAL TASARIMI", cr: 3, ects: 3},
+                {name: "ÖLÇME VE DEĞERLENDİRME", cr: 2, ects: 4}, {name: "SEÇMELİ 5", cr: 2, ects: 3},
+                {name: "TEFSİR III", cr: 2, ects: 3}, {name: "İSLAM HUKUK USULÜ I", cr: 2, ects: 3},
+                {name: "TASAVVUF I", cr: 2, ects: 3}, {name: "İSLAM FELSEFESİ TARİHİ I", cr: 2, ects: 3},
+                {name: "LİSANS TEZİ", cr: 2, ects: 3}, {name: "SEÇMELİ 6", cr: 2, ects: 3} 
+            ],
+            // 6. Dönem
+            [
+                {name: "KURAN OKUMA VE TECVİD VI", cr: 2, ects: 3}, {name: "HADİS II", cr: 2, ects: 3},
+                {name: "İSLAM HUKUK USULÜ II", cr: 2, ects: 3}, {name: "SİSTEMATİK KELAM II", cr: 2, ects: 3},
+                {name: "TASAVVUF II", cr: 2, ects: 3}, {name: "FELSEFE TARİHİ II", cr: 2, ects: 3},
+                {name: "İSLAM FELSEFESİ TARİHİ II", cr: 2, ects: 3}, {name: "SINIF YÖNETİMİ", cr: 3, ects: 6},
+                {name: "LİSANS TEZİ", cr: 2, ects: 3}, {name: "SEÇMELİ 7", cr: 2, ects: 3},
+                {name: "SEÇMELİ 8", cr: 2, ects: 3}
+            ],
+            // 7. Dönem
+            [
+                {name: "DİN EĞİTİMİ", cr: 2, ects: 3}, {name: "DİN FELSEFESİ I", cr: 2, ects: 4},
+                {name: "DİNİ HİTABET VE MESLEKİ UYGULAMA (SEÇ 10)", cr: 2, ects: 3}, {name: "HADİS III", cr: 2, ects: 4},
+                {name: "KURAN OKUMA VE TECVİD VII", cr: 2, ects: 4}, {name: "ÖZEL ÖĞRETİM YÖNTEMLERİ", cr: 3, ects: 3},
+                {name: "SİSTEMATİK KELAM III", cr: 2, ects: 4}, {name: "TÜRK DİN MUSİKİSİ (NAZARİYAT)", cr: 2, ects: 3},
+                {name: "TÜRK İSLAM SANATLARI TARİHİ", cr: 2, ects: 3}, {name: "SEÇMELİ 9", cr: 2, ects: 3}
+            ],
+            // 8. Dönem
+            [
+                {name: "KURAN OKUMA VE TECVİD VIII", cr: 2, ects: 4}, {name: "İSLAM MEZHEPLERİ TARİHİ", cr: 2, ects: 3},
+                {name: "ARAP DİLİ VE EDEBİYATI", cr: 2, ects: 4}, {name: "İSLAM HUKUKU III", cr: 2, ects: 3},
+                {name: "DİN FELSEFESİ II", cr: 2, ects: 3}, {name: "İSLAM AHLAK ESASLARI VE FELSEFESİ", cr: 2, ects: 3},
+                {name: "REHBERLİK", cr: 2, ects: 3}, {name: "SEÇMELİ 11", cr: 2, ects: 3},
+                {name: "SEÇMELİ 12", cr: 2, ects: 3}, {name: "SEÇMELİ 13", cr: 2, ects: 3}
+            ]
+        ];
+
+        const SELECTIVE_COURSES = [{"kod": "181113047", "ad": "Arapça İleri Yazılı Anlatım Becerileri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113048", "ad": "Arapça Klasik Metinler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113049", "ad": "Asr-ı Saadet’te Kadın ve Aile", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113050-S", "ad": "Günümüz İslam Ülkeleri I", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113051-S", "ad": "İnançla İlgili Temel Kavramlar", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113052-S", "ad": "İslam Fıkıh Mezhepleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113053-S", "ad": "İslam İlmihali", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113054-S", "ad": "Kur’an’ın Ana Konuları", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113055-S", "ad": "Kur’an’ın Anahtar Kelimeleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113056-S", "ad": "Mukayeseli Halk İnançları", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113057-S", "ad": "Sosyolojik Düşünme", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181113058-S", "ad": "Tarih İlminde Usul", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114041", "ad": "Akaid Metinleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114042", "ad": "Arapça İleri Sözlü Anlatım Becerileri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114043", "ad": "Arapça Modern Metinler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114044", "ad": "Asr-ı Saadet’te Sosyal Hayat", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114045", "ad": "Birey ve Din", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114046", "ad": "Fıkhın Genel İlkeleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114047", "ad": "Günlük Hayatta Helaller ve Haramlar", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114048-S", "ad": "Günümüz İslam Ülkeleri II", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114049-S", "ad": "İslam İnanç Yapısı", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114050-S", "ad": "İslam Bilim Tarihi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114051-S", "ad": "İslam, İnsan Hakları ve Demokrasi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114052-S", "ad": "Meşhur Müfessirler ve Tefsirleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181114053-S", "ad": "Yunus Emre Şiirlerinde Kur’ani Motifler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115049", "ad": "Arapça İleri Dilbilgisi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115050", "ad": "Din Felsefesi İlişkileri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115051", "ad": "Ebru Sanatı", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115052", "ad": "Farsça I", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115053", "ad": "Gelişim Psikolojisi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115054", "ad": "Günümüz Hadis Problemleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115055", "ad": "Hadis Edebiyatı", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115056", "ad": "Hüsn-ü Tilavet I", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115057", "ad": "İslam Hukukunda Kadınlara Yönelik Hükümler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115058", "ad": "İslam Tarihi Metinleri I (Osmanlı Türkçesi)", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115059", "ad": "İslam Yayılış Tarihi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115060", "ad": "Kelam Ekolleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115061", "ad": "Kelam Tarihi Metinleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115062", "ad": "Klasik Fıkıh Metinleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115063", "ad": "Kur’an Temelli Adab-ı Muaşeret", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115064", "ad": "Kur’an’da Peygamber Kıssaları", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115065", "ad": "Osmanlı Türkçesi Metinleri I", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115066", "ad": "Türk Düşünce Tarihi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115067", "ad": "Türk Modernleşmesi ve Din", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181115077", "ad": "Türkiye'de Dini Akımlar", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181116034", "ad": "Arapça İleri Belagat Bilgisi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116046", "ad": "Klasik Tefsir Metinleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116047", "ad": "Hadis Kültürü", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116048", "ad": "İslam Hukuku Tarihi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116050-S", "ad": "Toplumsal Değişim ve Din", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116055", "ad": "Günümüz Fıkıh Problemleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116056-S", "ad": "Kur’an’da Hz. Peygamber", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116057", "ad": "İslam ve Modernlik", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116060-S", "ad": "Sosyal Psikoloji", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116061", "ad": "Hadis Tenkit Metotları", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116062", "ad": "Klasik Mantıkta Beş Sanat", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116063", "ad": "Karşılaştırmalı Kutsal Metinler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116073", "ad": "Farsça II", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116074", "ad": "Hüsn-ü Tilavet II", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116075", "ad": "Hz. Muhammed’in Evrensel Mesajları", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116076", "ad": "İslam Tarihi Metinleri II (Osmanlı Türkçesi)", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116078", "ad": "Osmanlı Türkçesi Metinleri II", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116079", "ad": "Yeni İlm-i Kelam", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181116080", "ad": "Kıraat İlminin Temel Kavramları", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181116080-S", "ad": "Klasik Kelam Metinleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117011", "ad": "Ahkam Ayetleri Tefsiri (İbadet)", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117012", "ad": "Arapça Basın Dili ve Metin Çözümlemesi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117013", "ad": "Çağdaş İslam Düşüncesi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117014", "ad": "Çağdaş İslam Düşünürleri ve Kelama Etkileri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117015", "ad": "Çağdaş İslamî Akımlar", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117016", "ad": "Dinlerde Kadın Anlayışı", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117017", "ad": "Engellilik ve Kader", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117018", "ad": "Fransızca I", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117019", "ad": "Hadis İlminde Yeni Eğilimler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117020", "ad": "Hadis Şerhçiliği", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117021", "ad": "İbranice I", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117022", "ad": "İslam İktisadı", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117023", "ad": "İslam Nümizmatiği", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117024", "ad": "İslam Tarihi Metinleri I", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117025", "ad": "İslam ve Toplumsal Değişim", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117026", "ad": "Klasik Fıkıh Usulü Metinleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117027", "ad": "Kur’an Tercüme Teknikleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117028", "ad": "Osmanlı Tarihi ve Medeniyeti", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181117052", "ad": "Suç ve Din", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181117054", "ad": "Pozitif Psikoloji", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181117084", "ad": "Paleografi-Epigrafi", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181117085", "ad": "Sahabe Bilgisi", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181118048-S", "ad": "Günümüz Tefsir Problemleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118049-S", "ad": "İslam Hukuk Metodolojisinde İctihad", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118052", "ad": "Türk Cumhuriyetleri Tarihi", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181118054-S", "ad": "Tarih Felsefesi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118056-S", "ad": "Arapça Filolojik Metin Okumaları", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118058-S", "ad": "Modern Fıkıh Usulü Metinleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118060-S", "ad": "Osmanlı’da Sosyal Hayat ve Aile", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118062-S", "ad": "Günümüz Kelam Problemleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118065-S", "ad": "Mukayeseli İslam ve Batı Düşüncesi Tarihi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118071-S", "ad": "Manevi Danışmanlık ve Rehberlik", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118073-S", "ad": "Ahkam Ayetleri Tefsiri (Muamelat)", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118074", "ad": "Türk Kelamcıları", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181118079-S", "ad": "Ahlak Hadisleri", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118080-S", "ad": "Batıda Yeni Dinî Hareketler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118081", "ad": "Hadisleri Anlamada Yöntem", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118081-S", "ad": "Kur’an’ı Anlamada Modern Yöntemler", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118082", "ad": "İbranice II", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118083", "ad": "İslam Tarihi Metinleri II", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118084", "ad": "Selçuklu ve Osmanlı Şehirleri Mimarisi", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181118085", "ad": "Tasavvuf Edebiyatında Kur'ani Motifler", "t": 0, "u": 0, "l": 0, "kredi": 0, "akts": 0, "tur": "S"}, {"kod": "181118087", "ad": "Fransızca II", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181132021", "ad": "Hüsnü Hat I (Nazariyat ve Yazıya Giriş)", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}, {"kod": "181131027", "ad": "Asr-ı Saadet’te Kadın ve Aile", "t": 2, "u": 0, "l": 0, "kredi": 2, "akts": 3, "tur": "S"}];
+
+        const SEMESTER_TITLES = [
+            "1. Sınıf - Güz", "1. Sınıf - Bahar",
+            "2. Sınıf - Güz", "2. Sınıf - Bahar",
+            "3. Sınıf - Güz", "3. Sınıf - Bahar",
+            "4. Sınıf - Güz", "4. Sınıf - Bahar"
+        ];
+
+        // --- UYGULAMA MANTIĞI ---
+        let courses = [];
+        let calculationMode = 'akts';
+
+        // Başlangıç
+        function init() {
+            if(localStorage.getItem('calculationMode')) {
+                calculationMode = localStorage.getItem('calculationMode');
+            }
+            updateModeUI();
+
+            const savedData = localStorage.getItem('ahmet_courses_v28');
+            
+            if (savedData) {
+                courses = JSON.parse(savedData);
+            } else {
+                initializeDefaultCourses();
+            }
+
+            renderAll();
+            calculateGPA();
+        }
+
+        // Varsayılanları Yükle
+        function initializeDefaultCourses() {
+            courses = [];
+            ALL_SEMESTERS_DATA.forEach((semData, semIndex) => {
+                semData.forEach((course, courseIndex) => {
+                    const isSelective = course.name.startsWith("SEÇMELİ") || course.name.includes("(SEÇ");
+                    courses.push({
+                        id: `s${semIndex+1}_c${courseIndex}`,
+                        name: course.name,
+                        defaultName: course.name,
+                        code: '',
+                        defaultCode: '',
+                        credit: course.cr,
+                        defaultCredit: course.cr,
+                        akts: course.ects,
+                        defaultAkts: course.ects,
+                        tur: isSelective ? 'S' : 'Z',
+                        grade: 'AL',
+                        semesterId: semIndex + 1,
+                        isSelective: isSelective,
+                        selectedCourseCode: ''
+                    });
+                });
+            });
+            saveData();
+        }
+
+        // Listeyi Ekrana Bas
+        function renderAll() {
+            const container = document.getElementById('semesters-container');
+            container.innerHTML = '';
+
+            SEMESTER_TITLES.forEach((title, index) => {
+                const semId = index + 1;
+                const semCourses = courses.filter(c => c.semesterId === semId);
+                
+                if (semCourses.length === 0) return;
+
+                const semesterHtml = `
+                    <div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="semester-header px-4 py-3 flex justify-between items-center cursor-pointer" onclick="toggleSemester(${semId})">
+                            <h3 class="font-bold text-sm tracking-wide flex items-center gap-2">
+                                <i class="fa-solid fa-chevron-down text-xs transition-transform" id="chevron-${semId}"></i>
+                                ${title}
+                            </h3>
+                            <span class="text-xs bg-white/20 px-2 py-0.5 rounded text-white/90">${semCourses.length} Ders</span>
+                        </div>
+                        <div id="sem-content-${semId}" class="divide-y divide-slate-100 transition-all duration-300">
+                            ${semCourses.map(course => createCourseRow(course)).join('')}
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', semesterHtml);
+            });
+        }
+
+        function createCourseRow(course) {
+            const isTaken = course.grade !== 'AL';
+            const rowBg = isTaken ? 'bg-blue-50/50' : 'bg-white';
+            const gradeColor = isTaken ? 'text-blue-700 font-bold' : 'text-slate-400';
+
+            let nameHtml = '';
+            if (course.isSelective) {
+                const semStr = course.semesterId.toString();
+                const filteredSelectives = (SELECTIVE_COURSES || []).filter(sec => sec.kod.charAt(5) === semStr);
+                
+                let selectHtml = `<select onchange="updateSelectiveCourse('${course.id}', this.value)" class="w-full text-xs rounded-lg border border-slate-200 py-1.5 px-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium text-slate-700 bg-white font-sans">`;
+                selectHtml += `<option value="">-- Seçmeli Ders Seçin (${course.defaultName}) --</option>`;
+                
+                filteredSelectives.forEach(sec => {
+                    selectHtml += `<option value="${sec.kod}" ${course.selectedCourseCode === sec.kod ? 'selected' : ''}>${sec.ad} (Kr: ${sec.kredi}, AKTS: ${sec.akts})</option>`;
+                });
+                selectHtml += `</select>`;
+                nameHtml = selectHtml;
+            } else {
+                nameHtml = `<div class="font-medium text-sm text-slate-700">${course.name}</div>`;
+            }
+
+            return `
+                <div class="grid grid-cols-12 gap-2 p-3 items-center ${rowBg} transition-colors">
+                    <div class="col-span-8">
+                        ${nameHtml}
+                        <div class="flex gap-3 mt-1">
+                            <div class="flex items-center gap-1 bg-white/50 rounded px-1 border border-slate-100">
+                                <span class="text-[9px] text-slate-400">Kr:</span>
+                                <input type="number" value="${course.credit}" 
+                                    onchange="updateCourseAttribute('${course.id}', 'credit', this.value)" 
+                                    class="w-6 bg-transparent text-[10px] font-medium text-slate-600 text-center focus:outline-none p-0 custom-input"
+                                    ${course.isSelective ? 'readonly' : ''}>
+                            </div>
+                            <div class="flex items-center gap-1 bg-white/50 rounded px-1 border border-slate-100">
+                                <span class="text-[9px] text-slate-400">AKTS:</span>
+                                <input type="number" value="${course.akts}" 
+                                    onchange="updateCourseAttribute('${course.id}', 'akts', this.value)" 
+                                    class="w-6 bg-transparent text-[10px] font-medium text-slate-600 text-center focus:outline-none p-0 custom-input"
+                                    ${course.isSelective ? 'readonly' : ''}>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-span-4">
+                        <select onchange="updateCourseGrade('${course.id}', this.value)" 
+                            class="w-full text-center text-sm rounded-lg border border-slate-200 py-2 px-1 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${gradeColor} custom-input">
+                            <option value="AL" ${course.grade === 'AL' ? 'selected' : ''}>-</option>
+                            <option value="AA" ${course.grade === 'AA' ? 'selected' : ''}>AA</option>
+                            <option value="BA" ${course.grade === 'BA' ? 'selected' : ''}>BA</option>
+                            <option value="BB" ${course.grade === 'BB' ? 'selected' : ''}>BB</option>
+                            <option value="CB" ${course.grade === 'CB' ? 'selected' : ''}>CB</option>
+                            <option value="CC" ${course.grade === 'CC' ? 'selected' : ''}>CC</option>
+                            <option value="DC" ${course.grade === 'DC' ? 'selected' : ''}>DC</option>
+                            <option value="DD" ${course.grade === 'DD' ? 'selected' : ''}>DD</option>
+                            <option value="FD" ${course.grade === 'FD' ? 'selected' : ''}>FD</option>
+                            <option value="FF" ${course.grade === 'FF' ? 'selected' : ''}>FF</option>
+                            <option value="MU" ${course.grade === 'MU' ? 'selected' : ''}>MU</option>
+                            <option value="YT" ${course.grade === 'YT' ? 'selected' : ''}>YT</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Kredi veya AKTS Güncelleme
+        function updateCourseAttribute(id, key, value) {
+            const index = courses.findIndex(c => c.id === id);
+            if (index > -1) {
+                courses[index][key] = parseFloat(value) || 0;
+                saveData();
+                calculateGPA();
+            }
+        }
+
+        // Seçmeli Ders Güncelleme
+        function updateSelectiveCourse(id, selectedCode) {
+            const index = courses.findIndex(c => c.id === id);
+            if (index > -1) {
+                const course = courses[index];
+                if (selectedCode === '') {
+                    course.selectedCourseCode = '';
+                    course.name = course.defaultName;
+                    course.credit = course.defaultCredit;
+                    course.akts = course.defaultAkts;
+                } else {
+                    const sec = (SELECTIVE_COURSES || []).find(c => c.kod === selectedCode);
+                    if (sec) {
+                        course.selectedCourseCode = selectedCode;
+                        course.name = sec.ad;
+                        course.credit = sec.kredi;
+                        course.akts = sec.akts;
+                    }
+                }
+                saveData();
+                calculateGPA();
+                renderAll();
+            }
+        }
+
+        // Not Güncelleme
+        function updateCourseGrade(id, grade) {
+            const index = courses.findIndex(c => c.id === id);
+            if (index > -1) {
+                courses[index].grade = grade;
+                saveData();
+                calculateGPA();
+                renderAll(); 
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('ahmet_courses_v28', JSON.stringify(courses));
+            localStorage.setItem('calculationMode', calculationMode);
+        }
+
+        // GANO Hesaplama
+        const GRADE_VALUES = { 'AA': 4.0, 'BA': 3.5, 'BB': 3.0, 'CB': 2.5, 'CC': 2.0, 'DC': 1.5, 'DD': 1.0, 'FD': 0.5, 'FF': 0.0 };
+        
+        function calculateGPA() {
+            let totalWeightedPoints = 0;
+            let totalCredits = 0;
+            let countedCount = 0;
+
+            courses.forEach(course => {
+                if (course.grade === 'AL') return;
+
+                // Exclude MU and YT from GPAs
+                if (course.grade === 'MU' || course.grade === 'YT') {
+                    countedCount++; // Still count as completed course
+                    return;
+                }
+
+                const gradeCoef = GRADE_VALUES[course.grade] || 0.0;
+                const creditVal = calculationMode === 'akts' ? course.akts : course.credit;
+
+                totalWeightedPoints += (gradeCoef * creditVal);
+                totalCredits += creditVal;
+                countedCount++;
+            });
+
+            const gpa = totalCredits > 0 ? (totalWeightedPoints / totalCredits) : 0.00;
+
+            animateValue(document.getElementById('gpa-result'), gpa);
+            
+            document.getElementById('total-courses').innerText = countedCount;
+            document.getElementById('total-credits').innerText = totalCredits;
+        }
+
+        function animateValue(obj, end) {
+            const start = parseFloat(obj.innerText);
+            if (start === end) return;
+            const duration = 500;
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const val = (progress * (end - start) + start);
+                obj.innerHTML = val.toFixed(2);
+                if (progress < 1) window.requestAnimationFrame(step);
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Ayarlar ve Araçlar
+        function toggleMode() {
+            calculationMode = calculationMode === 'akts' ? 'credit' : 'akts';
+            updateModeUI();
+            saveData();
+            calculateGPA();
+        }
+
+        function updateModeUI() {
+            const btnText = document.getElementById('mode-text');
+            const badge = document.getElementById('calc-mode-badge');
+            const label = document.getElementById('credit-label');
+            
+            const text = calculationMode === 'akts' ? 'AKTS Bazlı' : 'Yerel Kredi';
+            btnText.innerText = text;
+            badge.innerText = text;
+            label.innerText = text;
+        }
+
+        function resetToDefaults() {
+            if(confirm("Tüm notların silinecek ve başlangıç durumuna dönecek. Emin misin?")) {
+                initializeDefaultCourses();
+                renderAll();
+                calculateGPA();
+            }
+        }
+
+        function toggleSemester(id) {
+            const content = document.getElementById(`sem-content-${id}`);
+            const icon = document.getElementById(`chevron-${id}`);
+            content.classList.toggle('hidden');
+            icon.classList.toggle('rotate-180');
+        }
+
+        // PDF İşlemleri
+        async function handlePdfUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const loader = document.getElementById('loading-indicator');
+            const status = document.getElementById('upload-status');
+            
+            loader.classList.remove('hidden');
+            status.classList.add('hidden');
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                let fullLinesText = "";
+                let pdfPagesCount = pdf.numPages;
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    
+                    // Filter out items without transform to prevent sorting errors on structural PDF marks
+                    let items = textContent.items.filter(item => item && item.transform && item.transform.length >= 6);
+                    if (items.length > 0) {
+                        // 1. Sort all items by Y coordinate descending (top of page first)
+                        items.sort((a, b) => b.transform[5] - a.transform[5]);
+                        
+                        // 2. Group items into lines by Y coordinate
+                        let linesList = [];
+                        let currentLineItems = [items[0]];
+                        let currentLineY = items[0].transform[5];
+                        
+                        for (let j = 1; j < items.length; j++) {
+                            let item = items[j];
+                            if (Math.abs(item.transform[5] - currentLineY) > 8) {
+                                linesList.push(currentLineItems);
+                                currentLineItems = [item];
+                                currentLineY = item.transform[5];
+                            } else {
+                                currentLineItems.push(item);
+                            }
+                        }
+                        if (currentLineItems.length > 0) {
+                            linesList.push(currentLineItems);
+                        }
+                        
+                        // 3. For each line, sort items by X coordinate ascending (left to right)
+                        let pageLines = [];
+                        for (let lineItems of linesList) {
+                            lineItems.sort((a, b) => a.transform[4] - b.transform[4]);
+                            let lineStr = lineItems.map(item => item.str || '').join(' ');
+                            pageLines.push(lineStr);
+                        }
+                        
+                        // 4. Join lines with newline
+                        fullLinesText += pageLines.join('\n') + '\n';
+                    }
+                }
+
+                analyzeTranscript(fullLinesText, pdfPagesCount);
+
+            } catch (error) {
+                console.error("PDF upload error:", error);
+                status.innerHTML = `
+                    <div class="flex flex-col text-red-700 font-medium bg-red-50 border border-red-200 rounded-xl p-4 gap-2 text-left font-sans">
+                        <span class="font-bold text-sm"><i class="fa-solid fa-circle-xmark"></i> Hata: PDF Tahlil Edilemedi!</span>
+                        <span class="text-xs font-semibold">Hata Mesajı: ${error.message}</span>
+                        <span class="text-[11px] text-slate-500">Lütfen yüklediğiniz dosyanın şifresiz ve e-Devlet formatında barkodlu transkript olduğundan emin olun.</span>
+                    </div>
+                `;
+                status.classList.remove('hidden');
+            } finally {
+                loader.classList.add('hidden');
+                input.value = "";
+            }
+        }
+
+        function normalizeText(str) {
+            return str
+                .toLocaleUpperCase('tr-TR')
+                .replace(/['’]/g, '')
+                .replace(/[^A-Z0-9ÇĞİIÖŞÜ]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function isSameCourse(name1, name2) {
+            const norm1 = normalizeText(name1);
+            const norm2 = normalizeText(name2);
+            if (norm1 === norm2) return true;
+            
+            const getRoman = (str) => {
+                const match = str.match(/\b(VIII|VII|VI|V|IV|III|II|I)\b$/);
+                return match ? match[1] : '';
+            };
+            
+            const r1 = getRoman(name1.toLocaleUpperCase('tr-TR'));
+            const r2 = getRoman(name2.toLocaleUpperCase('tr-TR'));
+            if (r1 !== r2) return false;
+            
+            const base1 = norm1.replace(/\b(VIII|VII|VI|V|IV|III|II|I)$/, '').trim();
+            const base2 = norm2.replace(/\b(VIII|VII|VI|V|IV|III|II|I)$/, '').trim();
+            
+            return base1 === base2;
+        }
+
+        function analyzeTranscript(text, pdfPagesCount) {
+            const cleanText = normalizeText(text);
+            let updates = 0;
+            let missing = 0;
+
+            function cleanCourseName(rawName) {
+                // 1. Truncate at Z/S detail block
+                const detailMatch = rawName.match(/\s+[ZS]\s+(Tr|Ar|İng|Eng|Ar\.?|İng\.?)\s+/i);
+                if (detailMatch) {
+                    rawName = rawName.substring(0, detailMatch.index).trim();
+                }
+                
+                // 2. Remove English name at the end (which is in parentheses and has no lowercase letters)
+                if (rawName.endsWith(')')) {
+                    let depth = 0;
+                    let openIdx = -1;
+                    for (let i = rawName.length - 1; i >= 0; i--) {
+                        if (rawName[i] === ')') depth++;
+                        else if (rawName[i] === '(') {
+                            depth--;
+                            if (depth === 0) {
+                                openIdx = i;
+                                break;
+                            }
+                        }
+                    }
+                    if (openIdx !== -1) {
+                        const parenthesizedPart = rawName.substring(openIdx);
+                        // Check if it has any lowercase letters in English or Turkish
+                        const hasLowercase = /[a-zçğıöşü]/.test(parenthesizedPart);
+                        if (!hasLowercase) {
+                            rawName = rawName.substring(0, openIdx).trim();
+                        }
+                    }
+                }
+                return rawName;
+            }
+
+            function getGradeWeight(grade) {
+                if (grade === 'AL') return -1;
+                if (grade === 'MU' || grade === 'YT') return 0.1;
+                return GRADE_VALUES[grade] !== undefined ? GRADE_VALUES[grade] : -0.5;
+            }
+
+            // 1. Identify all active semester headers
+            const headerRegex = /(\d{4})\s+(\d{4})\s+(GÜZ|BAHAR|YAZ)/g;
+            const semestersInTranscript = [];
+            let match;
+            while ((match = headerRegex.exec(cleanText)) !== null) {
+                semestersInTranscript.push({
+                    text: match[0],
+                    index: match.index,
+                    yearStart: parseInt(match[1]),
+                    yearEnd: parseInt(match[2]),
+                    type: match[3],
+                    isPrep: false
+                });
+            }
+
+            // Determine if prep class is present and mark those semesters
+            for (let i = 0; i < semestersInTranscript.length; i++) {
+                const start = semestersInTranscript[i].index;
+                const end = (i + 1 < semestersInTranscript.length) ? semestersInTranscript[i + 1].index : cleanText.length;
+                const semContent = cleanText.substring(start, end);
+                if (semContent.includes('ARAPÇA HAZIRLIK') || semContent.includes('PREPARATORY ARABIC')) {
+                    semestersInTranscript[i].isPrep = true;
+                }
+            }
+
+            // Filter out prep semesters
+            const activeSemesters = semestersInTranscript.filter(s => !s.isPrep);
+
+            // Assign semester IDs (1 to 8)
+            let activeSemesterCount = 0;
+            const semesterMap = {};
+
+            activeSemesters.forEach(sem => {
+                if (sem.type === 'GÜZ') {
+                    activeSemesterCount++;
+                    semesterMap[`${sem.yearStart}_GÜZ`] = activeSemesterCount * 2 - 1;
+                } else if (sem.type === 'BAHAR') {
+                    semesterMap[`${sem.yearStart}_BAHAR`] = activeSemesterCount * 2;
+                }
+            });
+
+            activeSemesters.forEach(sem => {
+                if (sem.type === 'YAZ') {
+                    const correspondingBaharSemesterId = semesterMap[`${sem.yearStart}_BAHAR`];
+                    if (correspondingBaharSemesterId) {
+                        semesterMap[`${sem.yearStart}_YAZ`] = correspondingBaharSemesterId;
+                    }
+                }
+            });
+
+            function getSemesterIdForIndex(idx) {
+                let activeSemBefore = null;
+                for (let i = 0; i < activeSemesters.length; i++) {
+                    if (activeSemesters[i].index <= idx) {
+                        activeSemBefore = activeSemesters[i];
+                    } else {
+                        break;
+                    }
+                }
+                if (activeSemBefore) {
+                    return semesterMap[`${activeSemBefore.yearStart}_${activeSemBefore.type}`];
+                }
+                return null;
+            }
+
+            // Reset all course grades first so we start from a clean state
+            courses.forEach(c => {
+                c.grade = 'AL';
+                if (c.isSelective) {
+                    c.selectedCourseCode = '';
+                    c.name = c.defaultName;
+                    c.credit = c.defaultCredit;
+                    c.akts = c.defaultAkts;
+                }
+            });
+
+            // 2. Parse lines of transcript
+            const lines = text.split('\n');
+            const parsedRecords = [];
+            const courseStartRegex = /^(\*?\s*\d{8,9}|\*?\s*[A-ZÇĞİIÖŞÜ]{3,4}\d{2,4}\w*)\s+(.+)$/i;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                // SKIP transfer duplicate equivalent records containing brackets
+                if (line.includes('[') || line.includes(']')) continue;
+
+                const courseMatch = line.match(courseStartRegex);
+                if (courseMatch) {
+                    const code = courseMatch[1].replace(/\*/g, '').trim();
+                    let rawName = courseMatch[2].trim();
+
+                    rawName = rawName.replace(/\[[a-zçğışöü]+\]\s*/i, '');
+                    if (rawName.includes(' yerine ') || rawName.includes(' YERİNE ')) continue;
+
+                    rawName = cleanCourseName(rawName);
+
+                    let grade = null;
+                    let credit = 2;
+                    let akts = 3;
+
+                    for (let j = i; j < Math.min(i + 5, lines.length); j++) {
+                        const lookaheadLine = lines[j].trim();
+                        const gradeMatch = lookaheadLine.match(/(?:\b|\d)(AA|BA|BB|CB|CC|DC|DD|FD|FF|MU|YT)\b/);
+                        if (gradeMatch) {
+                            grade = gradeMatch[1];
+
+                            const creditMatch = lookaheadLine.match(/(?:\b|\d)(Z|S)\s+(TR|AR|İNG)\.?\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/i);
+                            if (creditMatch) {
+                                credit = parseInt(creditMatch[5]);
+                                akts = parseInt(creditMatch[6]);
+                            } else {
+                                const creditMatch2 = lookaheadLine.match(/(TR|AR|İNG)\.?\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(AA|BA|BB|CB|CC|DC|DD|FD|FF|MU|YT)/i);
+                                if (creditMatch2) {
+                                    credit = parseFloat(creditMatch2[2]);
+                                    akts = parseFloat(creditMatch2[3]);
+                                }
+                            }
+                            break;
+                        }
+                    }
+
+                    if (!grade) continue;
+
+                    // Find where this line appears in cleanText to get its semester ID
+                    const cleanLineName = normalizeText(rawName);
+                    const cleanIndex = cleanText.indexOf(cleanLineName);
+                    const semId = getSemesterIdForIndex(cleanIndex !== -1 ? cleanIndex : 0);
+
+                    parsedRecords.push({
+                        code: code,
+                        name: rawName,
+                        grade: grade,
+                        credit: credit,
+                        akts: akts,
+                        semesterId: semId,
+                        matched: false
+                    });
+                }
+            }
+
+            // 3. Match compulsory courses in the transcript
+            const COURSE_NAME_MAPPINGS = {
+                "GENEL PSİKOLOJİ": ["GENEL PSİKOLOJİ", "PSİKOLOJİYE GİRİŞ"],
+                "DİN SOSYOLOJİSİ I": ["DİN SOSYOLOJİSİ I", "SOSYOLOJİYE GİRİŞ"],
+                "İSLAM HUKUK USULÜ I": ["İSLAM HUKUK USULÜ I", "İSLAM HUKUKU USULÜ I"],
+                "İSLAM HUKUK USULÜ II": ["İSLAM HUKUK USULÜ II", "İSLAM HUKUKU USULÜ II"],
+                "ÖĞRETİM TEKNOLOJİLERİ VE MATERYAL TASARIMI": ["ÖĞRETİM TEKNOLOJİLERİ VE MATERYAL TASARIMI", "ÖĞRETİM TEKNOLOJİLERİ VE MATERYAL"]
+            };
+
+            courses.forEach(course => {
+                if (course.isSelective) return;
+
+                const candidateNames = COURSE_NAME_MAPPINGS[course.name] || [course.name];
+                
+                // Strict unmatched records selection
+                const matchedRecords = parsedRecords.filter(r => {
+                    return !r.matched && candidateNames.some(cand => isSameCourse(r.name, cand));
+                });
+
+                if (matchedRecords.length > 0) {
+                    let highestRecord = matchedRecords[0];
+                    matchedRecords.forEach(r => {
+                        if (getGradeWeight(r.grade) > getGradeWeight(highestRecord.grade)) {
+                            highestRecord = r;
+                        }
+                    });
+
+                    if (course.grade !== highestRecord.grade) {
+                        course.grade = highestRecord.grade;
+                        updates++;
+                    }
+                    matchedRecords.forEach(r => r.matched = true);
+                } else {
+                    if (course.grade !== 'AL') {
+                        course.grade = 'AL';
+                        missing++;
+                    }
+                }
+            });
+
+            // 4. Map Selectives (unmatched records)
+            const unmatchedRecords = parsedRecords.filter(r => !r.matched && r.semesterId !== null);
+
+            unmatchedRecords.forEach(r => {
+                const slot = courses.find(c => c.semesterId === r.semesterId && c.isSelective && c.selectedCourseCode === '');
+                if (slot) {
+                    slot.selectedCourseCode = r.code;
+                    slot.name = r.name;
+                    slot.credit = r.credit;
+                    slot.akts = r.akts;
+                    slot.grade = r.grade;
+                    updates++;
+                } else {
+                    const fallbackSlot = courses.find(c => c.isSelective && c.selectedCourseCode === '');
+                    if (fallbackSlot) {
+                        fallbackSlot.selectedCourseCode = r.code;
+                        fallbackSlot.name = r.name;
+                        fallbackSlot.credit = r.credit;
+                        fallbackSlot.akts = r.akts;
+                        fallbackSlot.grade = r.grade;
+                        updates++;
+                    }
+                }
+            });
+
+            saveData();
+            renderAll();
+            calculateGPA();
+
+            // Build detailed debug report for diagnostic UI
+            let logLines = [];
+            logLines.push("=== TRANSKRİPT ANALİZ GÜNLÜĞÜ ===");
+            logLines.push("Okunan PDF Sayfa Sayısı: " + (pdfPagesCount || "Bilinmiyor"));
+            logLines.push("Ayrıştırılan Toplam Satır: " + lines.length);
+            
+            logLines.push("\n--- Aktif Dönemler ---");
+            activeSemesters.forEach(s => {
+                logLines.push(" - " + s.text + " (Sistem Karşılığı: Dönem " + semesterMap[s.yearStart + "_" + s.type] + ")");
+            });
+
+            logLines.push("\n--- Transkriptten Okunan Dersler (" + parsedRecords.length + " adet) ---");
+            parsedRecords.forEach(r => {
+                logLines.push(" - [" + r.code + "] " + r.name + " -> Not: " + r.grade + " | Kredi: " + r.credit + " | AKTS: " + r.akts + " | Belirlenen Dönem: " + (r.semesterId || "Bilinmiyor"));
+            });
+
+            logLines.push("\n--- Müfredatta Güncellenen Dersler ---");
+            let updatedCount = 0;
+            courses.forEach(c => {
+                if (c.grade !== 'AL') {
+                    logLines.push(" - " + c.name + " (Kod: " + (c.selectedCourseCode || "Zorunlu") + ") -> Not: " + c.grade + " | Dönem: " + c.semesterId);
+                    updatedCount++;
+                }
+            });
+            logLines.push("Toplam eşleşen ve notu girilen ders sayısı: " + updatedCount + " / " + courses.length);
+
+            const logContent = logLines.join('\n');
+
+            const status = document.getElementById('upload-status');
+            status.innerHTML = `
+                <div class="flex flex-col text-green-700 font-medium bg-green-50 border border-green-200 rounded-xl p-4 gap-2 text-left font-sans">
+                    <span class="font-bold text-sm"><i class="fa-solid fa-circle-check"></i> Transkript Başarıyla Tahlil Edildi!</span>
+                    <span class="text-xs font-semibold">${updates} ders notu güncellendi.</span>
+                    <span class="text-xs">${missing} eşleşmeyen ders temizlendi.</span>
+                    
+                    <button onclick="document.getElementById('debug-log-box').classList.toggle('hidden')" 
+                        class="mt-2 text-[11px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 focus:outline-none">
+                        <i class="fa-solid fa-bug"></i> Analiz Detaylarını Göster/Gizle
+                    </button>
+                    
+                    <div id="debug-log-box" class="hidden mt-2 border-t border-slate-200 pt-2">
+                        <textarea readonly class="w-full h-40 bg-slate-900 text-slate-100 font-mono text-[10px] rounded-lg p-2 focus:outline-none" style="resize: vertical;">${logContent}</textarea>
+                    </div>
+                </div>
+            `;
+            status.classList.remove('hidden');
+        }
+
+        // Başlat
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
